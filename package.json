@@ -1,6 +1,6 @@
 {
-  "name": "webpack-dev-middleware",
-  "version": "3.7.3",
+  "name": "@eriche/webpack-dev-middleware",
+  "version": "3.7.3-patch.1",
   "description": "A development middleware for webpack",
   "license": "MIT",
   "repository": "webpack/webpack-dev-middleware",

@@ -1,5 +1,11 @@
 import { getFilenameFromUrl } from '../lib/util';
 
+// helper to test path traversal: expects `false` return value
+function expectBlocked(options) {
+  const url = getFilenameFromUrl(options.publicPath, options, options.url);
+  expect(url).toBe(false);
+}
+
 const isWindows = process.platform === 'win32';
 
 function testUrl(options) {
@@ -325,6 +331,52 @@ describe('GetFilenameFromUrl', () => {
       testUrl(test);
     });
   }
+
+  // CVE-2024-29180: path traversal protection
+  describe('CVE-2024-29180 path traversal', () => {
+    const traversalTests = [
+      {
+        url: '/public/../../../etc/passwd',
+        outputPath: '/app/dist',
+        publicPath: '/public/',
+      },
+      {
+        url: '/public/..%2f..%2f..%2fetc/passwd',
+        outputPath: '/app/dist',
+        publicPath: '/public/',
+      },
+      {
+        url: '/public/%2e%2e/%2e%2e/%2e%2e/etc/passwd',
+        outputPath: '/app/dist',
+        publicPath: '/public/',
+      },
+      // legitimate dot-files and dot-directories must still work
+      {
+        url: '/public/.env',
+        outputPath: '/app/dist',
+        publicPath: '/public/',
+        expected: '/app/dist/.env',
+      },
+      {
+        url: '/public/folder-name-with-dots/mono-v6.x.x',
+        outputPath: '/app/dist',
+        publicPath: '/public/',
+        expected: '/app/dist/folder-name-with-dots/mono-v6.x.x',
+      },
+    ];
+
+    for (const test of traversalTests) {
+      if (test.expected !== undefined) {
+        it(`should allow ${test.url}`, () => {
+          testUrl(test);
+        });
+      } else {
+        it(`should block ${test.url}`, () => {
+          expectBlocked(test);
+        });
+      }
+    }
+  });
 
   // Explicit Tests for Microsoft Windows
   if (isWindows) {
